@@ -68,6 +68,7 @@ custom_components/huckleberry/
 │   ├── sleep.py             # Sleep sensor and sleep switch
 │   ├── nursing.py           # Nursing sensor and nursing switches
 │   ├── bottle.py            # Bottle sensor
+│   ├── pump.py              # Pump (breast-pump) sensor
 │   ├── diaper.py            # Diaper sensor
 │   └── growth.py            # Growth sensor
 ├── services.yaml            # Service definitions with device selectors
@@ -247,6 +248,13 @@ All services support device selector for easy automation creation.
 - Logs growth measurements
 - Parameters: `device_id` (optional), `child_uid` (optional), `weight` (optional), `weight_units` (kg/lbs), `height` (optional), `height_units` (cm/in), `head` (optional), `head_units` (hcm/hin)
 - At least one measurement (weight, height, or head) is required
+
+### Pump Service
+
+**`huckleberry.log_pump`**:
+- Logs a breast-pumping session
+- Parameters: `device_id`, `total_amount` (optional), `left_amount` (optional), `right_amount` (optional), `duration` (optional, seconds), `units` (ml/oz, defaults ml), `notes` (optional)
+- Provide either `total_amount` (stored as `total` entry mode, split evenly per side) OR both `left_amount` and `right_amount` (stored as `leftright` entry mode). These map directly to the `huckleberry-api` `log_pump()` arguments and validated `PumpEntryMode`/`VolumeUnits` values.
 
 ## Critical Implementation Rules
 
@@ -614,12 +622,15 @@ Error in sleep listener callback: ...
 - 1 sleep listener (`sleep/{child_uid}`)
 - 1 feed listener (`feed/{child_uid}`)
 - 1 health listener (`health/{child_uid}`)
-- Total: 3 persistent gRPC connections
+- 1 diaper listener (`diaper/{child_uid}`)
+- 1 pump listener (`pump/{child_uid}`)
+- 1 child listener (`childs/{child_uid}`)
+- Total: 6 persistent gRPC connections
 
 **Scaling**:
-- 1 child = 3 listeners
-- 3 children = 9 listeners
-- 5 children = 15 listeners
+- 1 child = 6 listeners
+- 3 children = 18 listeners
+- 5 children = 30 listeners
 - Each listener ~100 bytes/sec bandwidth
 - Home Assistant handles async efficiently
 
@@ -877,9 +888,9 @@ Follow [semver.org](https://semver.org/):
 
 ---
 
-**Last Updated**: December 15, 2025
-**Integration Version**: 0.2.7
+**Last Updated**: June 19, 2026
+**Integration Version**: 0.5.0
 **API Library Version**: 0.1.19
-**Status**: Stable, feature-complete for sleep, feeding, diaper, and growth tracking
+**Status**: Stable, feature-complete for sleep, feeding, diaper, growth, and pumping tracking
 **Home Assistant Compatibility**: 2023.1+
 **Test Coverage**: Automated test suite covering config flow, entities, services, and device actions

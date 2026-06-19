@@ -28,10 +28,12 @@ from huckleberry_api.firebase_types import (
     FirebaseDiaperDocumentData,
     FirebaseFeedDocumentData,
     FirebaseHealthDocumentData,
+    FirebasePumpDocumentData,
     FirebaseSleepDocumentData,
     FirebaseUserDocument,
     PooColor,
     PooConsistency,
+    VolumeUnits,
 )
 
 from .const import DOMAIN
@@ -215,6 +217,21 @@ def _bottle_units_value(value: object) -> BottleUnits:
     return cast(BottleUnits, string_value)
 
 
+def _volume_units_value(value: object) -> VolumeUnits:
+    """Return a validated volume units literal from service data."""
+    string_value = _string_value(value)
+    if string_value is None:
+        return "ml"
+    return cast(VolumeUnits, string_value)
+
+
+def _optional_float(value: object) -> float | None:
+    """Return a float from service data or None when unset."""
+    if value is None:
+        return None
+    return float(cast(float, value))
+
+
 def _api_bottle_type(value: str | None) -> BottleType:
     """Normalize bottle type values to the API's expected literals."""
     if value is None:
@@ -229,6 +246,7 @@ def _build_service_method_schema(
     include_growth: bool = False,
     include_bottle: bool = False,
     include_diaper_fields: bool = False,
+    include_pump: bool = False,
 ) -> vol.Schema:
     """Create a service schema from the shared target fields."""
     schema: dict[object, object] = {
@@ -254,6 +272,13 @@ def _build_service_method_schema(
         schema[vol.Optional("color")] = vol.In(POO_COLOR_OPTIONS)
         schema[vol.Optional("consistency")] = vol.In(POO_CONSISTENCY_OPTIONS)
         schema[vol.Optional("diaper_rash", default=False)] = cv.boolean
+        schema[vol.Optional("notes")] = cv.string
+    if include_pump:
+        schema[vol.Optional("total_amount")] = vol.Coerce(float)
+        schema[vol.Optional("left_amount")] = vol.Coerce(float)
+        schema[vol.Optional("right_amount")] = vol.Coerce(float)
+        schema[vol.Optional("duration")] = vol.Coerce(float)
+        schema[vol.Optional("units", default="ml")] = vol.In(("ml", "oz"))
         schema[vol.Optional("notes")] = cv.string
 
     return vol.Schema(schema)
@@ -408,6 +433,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             units=_bottle_units_value(call.data.get("units")),
         )
 
+    async def handle_log_pump(call: ServiceCall) -> None:
+        await api_client.log_pump(
+            _target_child(call),
+            start_time=dt_util.now(),
+            total_amount=_optional_float(call.data.get("total_amount")),
+            left_amount=_optional_float(call.data.get("left_amount")),
+            right_amount=_optional_float(call.data.get("right_amount")),
+            duration=_optional_float(call.data.get("duration")),
+            units=_volume_units_value(call.data.get("units")),
+            notes=_string_value(call.data.get("notes")),
+        )
+
     hass.services.async_register(DOMAIN, "start_sleep", handle_start_sleep, schema=SERVICE_CHILD_SCHEMA)
     hass.services.async_register(DOMAIN, "pause_sleep", handle_pause_sleep, schema=SERVICE_CHILD_SCHEMA)
     hass.services.async_register(DOMAIN, "resume_sleep", handle_resume_sleep, schema=SERVICE_CHILD_SCHEMA)
@@ -439,6 +476,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "log_bottle",
         handle_log_bottle,
         schema=_build_service_method_schema(include_bottle=True),
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "log_pump",
+        handle_log_pump,
+        schema=_build_service_method_schema(include_pump=True),
     )
 
     return True
@@ -499,6 +542,10 @@ class HuckleberryDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Huckleber
                 self._realtime_data[uid].diaper_status = data
                 self.hass.loop.call_soon_threadsafe(self.async_set_updated_data, dict(self._realtime_data))
 
+            def pump_callback(data: FirebasePumpDocumentData, uid: str = child_uid) -> None:
+                self._realtime_data[uid].pump_status = data
+                self.hass.loop.call_soon_threadsafe(self.async_set_updated_data, dict(self._realtime_data))
+
             def child_callback(data: FirebaseChildDocument, uid: str = child_uid) -> None:
                 self._realtime_data[uid].child_document = data
                 self.hass.loop.call_soon_threadsafe(self.async_set_updated_data, dict(self._realtime_data))
@@ -507,6 +554,7 @@ class HuckleberryDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Huckleber
             await self.api.setup_feed_listener(child_uid, feed_callback)
             await self.api.setup_health_listener(child_uid, health_callback)
             await self.api.setup_diaper_listener(child_uid, diaper_callback)
+            await self.api.setup_pump_listener(child_uid, pump_callback)
             await self.api.setup_child_listener(child_uid, child_callback)
 
     async def _async_update_data(self) -> dict[str, HuckleberryChildState]:
@@ -542,6 +590,11 @@ class HuckleberryDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Huckleber
         """Return the current diaper document for a child."""
         state = self.get_state(child_uid)
         return state.diaper_status if state is not None else None
+
+    def get_pump_status(self, child_uid: str) -> FirebasePumpDocumentData | None:
+        """Return the current pump document for a child."""
+        state = self.get_state(child_uid)
+        return state.pump_status if state is not None else None
 
     def get_child_document(self, child_uid: str) -> FirebaseChildDocument | None:
         """Return the current child document for a child."""

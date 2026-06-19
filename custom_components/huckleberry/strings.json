@@ -350,6 +350,40 @@
           "description": "Measurement units for amount"
         }
       }
+    },
+    "log_pump": {
+      "name": "Log pumping session",
+      "description": "Log a breast-pumping session. Provide either a total amount or both left and right amounts.",
+      "fields": {
+        "device_id": {
+          "name": "Child device",
+          "description": "Select child device"
+        },
+        "total_amount": {
+          "name": "Total amount",
+          "description": "Total amount pumped (use this for a single combined total)"
+        },
+        "left_amount": {
+          "name": "Left amount",
+          "description": "Amount pumped from the left side (provide together with right amount)"
+        },
+        "right_amount": {
+          "name": "Right amount",
+          "description": "Amount pumped from the right side (provide together with left amount)"
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Session duration in seconds"
+        },
+        "units": {
+          "name": "Units",
+          "description": "Measurement units for amount"
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Optional notes for the pumping session"
+        }
+      }
     }
   },
   "exceptions": {
@@ -493,6 +527,32 @@
           },
           "type": {
             "name": "Type"
+          }
+        }
+      },
+      "pump": {
+        "name": "Pump",
+        "state_attributes": {
+          "time": {
+            "name": "Time"
+          },
+          "duration": {
+            "name": "Duration"
+          },
+          "entry_mode": {
+            "name": "Entry mode"
+          },
+          "left_amount": {
+            "name": "Left amount"
+          },
+          "right_amount": {
+            "name": "Right amount"
+          },
+          "total_amount": {
+            "name": "Total amount"
+          },
+          "units": {
+            "name": "Units"
           }
         }
       },

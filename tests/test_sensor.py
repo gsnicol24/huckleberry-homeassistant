@@ -20,6 +20,9 @@ from huckleberry_api.firebase_types import (
     FirebaseHealthPrefs,
     FirebaseLastBottleData,
     FirebaseLastDiaperData,
+    FirebaseLastPumpData,
+    FirebasePumpDocumentData,
+    FirebasePumpPrefs,
 )
 
 
@@ -144,6 +147,57 @@ async def test_bottle_sensor(hass: HomeAssistant, mock_huckleberry_api):
     assert sensor_state.attributes["units"] == "ml"
     assert sensor_state.attributes["type"] == "Formula"
     assert sensor_state.attributes["time"] == datetime.fromtimestamp(1234567890, tz=timezone.utc).isoformat()
+
+
+async def test_pump_sensor(hass: HomeAssistant, mock_huckleberry_api):
+    """Test pump sensor."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_EMAIL: "test@example.com",
+            CONF_PASSWORD: "test_password",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.huckleberry.HuckleberryAPI",
+        return_value=mock_huckleberry_api,
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+
+    # Simulate pump data via typed models (leftright entry)
+    state = coordinator._realtime_data["child_1"]
+    state.pump_status = FirebasePumpDocumentData(
+        prefs=FirebasePumpPrefs(
+            lastPump=FirebaseLastPumpData(
+                start=1234567890,
+                duration=900,
+                entryMode="leftright",
+                leftAmount=60.0,
+                rightAmount=40.0,
+                units="ml",
+                offset=0,
+            ),
+        ),
+    )
+    coordinator.async_set_updated_data(dict(coordinator._realtime_data))
+    await hass.async_block_till_done()
+
+    expected_time = datetime.fromtimestamp(1234567890, tz=timezone.utc).isoformat()
+    sensor_state = hass.states.get("sensor.test_child_pump")
+    assert sensor_state is not None
+    assert sensor_state.state == expected_time
+    assert sensor_state.attributes["time"] == expected_time
+    assert sensor_state.attributes["entry_mode"] == "leftright"
+    assert sensor_state.attributes["left_amount"] == 60.0
+    assert sensor_state.attributes["right_amount"] == 40.0
+    assert sensor_state.attributes["total_amount"] == 100.0
+    assert sensor_state.attributes["units"] == "ml"
+    assert sensor_state.attributes["duration"] == "PT15M"
 
 
 async def test_entities_skip_blank_configuration_url(hass: HomeAssistant, mock_huckleberry_api):

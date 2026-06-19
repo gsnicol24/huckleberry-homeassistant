@@ -19,6 +19,7 @@
     "log_diaper_dry": { "service": "mdi:water-outline" },
 
     "log_growth": { "service": "mdi:ruler" },
-    "log_bottle": { "service": "mdi:baby-bottle-outline" }
+    "log_bottle": { "service": "mdi:baby-bottle-outline" },
+    "log_pump": { "service": "mdi:water-pump" }
   }
 }

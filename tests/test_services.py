@@ -197,6 +197,43 @@ async def test_services(hass: HomeAssistant, mock_huckleberry_api):
         units="ml",
     )
 
+    # Test log_pump with a total amount
+    await hass.services.async_call(
+        DOMAIN,
+        "log_pump",
+        {"device_id": device.id, "total_amount": 120.0, "duration": 900, "units": "ml"},
+        blocking=True,
+    )
+    mock_huckleberry_api.log_pump.assert_called_with(
+        "test_child_uid",
+        start_time=ANY,
+        total_amount=120.0,
+        left_amount=None,
+        right_amount=None,
+        duration=900.0,
+        units="ml",
+        notes=None,
+    )
+
+    # Test log_pump with left/right amounts
+    await hass.services.async_call(
+        DOMAIN,
+        "log_pump",
+        {"device_id": device.id, "left_amount": 60.0, "right_amount": 40.0, "units": "oz", "notes": "morning"},
+        blocking=True,
+    )
+    mock_huckleberry_api.log_pump.assert_called_with(
+        "test_child_uid",
+        start_time=ANY,
+        total_amount=None,
+        left_amount=60.0,
+        right_amount=40.0,
+        duration=None,
+        units="oz",
+        notes="morning",
+    )
+
+
 async def test_service_no_target_raises(hass: HomeAssistant, mock_huckleberry_api):
     """Test that calling a service without device_id raises an error."""
     import pytest

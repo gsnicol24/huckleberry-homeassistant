@@ -75,6 +75,7 @@ def _build_mock_api(
     mock.setup_feed_listener = AsyncMock()
     mock.setup_health_listener = AsyncMock()
     mock.setup_diaper_listener = AsyncMock()
+    mock.setup_pump_listener = AsyncMock()
     mock.setup_child_listener = AsyncMock()
     mock.stop_all_listeners = AsyncMock()
 
@@ -94,10 +95,12 @@ def _build_mock_api(
     mock.log_diaper = AsyncMock()
     mock.log_growth = AsyncMock()
     mock.log_bottle = AsyncMock()
+    mock.log_pump = AsyncMock()
 
     mock.list_sleep_intervals = AsyncMock(return_value=[])
     mock.list_feed_intervals = AsyncMock(return_value=[])
     mock.list_diaper_intervals = AsyncMock(return_value=[])
+    mock.list_pump_intervals = AsyncMock(return_value=[])
     mock.list_health_entries = AsyncMock(return_value=[])
 
     mock.user_uid = "test_user_uid"

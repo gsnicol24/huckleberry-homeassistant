@@ -13,6 +13,7 @@ This integration provides real-time baby tracking in Home Assistant by connectin
 - 💤 **Sleep Tracking**: Sensors, switches, and automation services
 - 🤱 **Nursing Tracking**: Left/right side tracking with switches and services
 - 🍼 **Bottle Feeding**: Log bottle feeds with amount and type
+- 🫗 **Pumping**: Log breast-pump sessions (total or left/right amounts)
 - 🧷 **Diaper Changes**: Log pee, poo, both, or dry checks
 - 📏 **Growth Measurements**: Track weight, height, head circumference
 - 📅 **Calendar**: Historical events per child in HA's calendar view
@@ -52,6 +53,7 @@ This integration provides real-time baby tracking in Home Assistant by connectin
   - `sensor.{child_name}_profile` - Child profile information
   - `sensor.{child_name}_growth` - Latest growth measurements
   - `sensor.{child_name}_bottle` - Last bottle feeding (time, amount, type)
+  - `sensor.{child_name}_pump` - Last pumping session (time, duration, left/right/total amounts, units)
   - `sensor.{child_name}_diaper` - Last diaper change
 
 - **Switches** (3):
@@ -86,6 +88,9 @@ All services support device selection for easy use in automations:
 
 ### Bottle Feeding
 - `huckleberry.log_bottle` - Log bottle feeding (formula or breastmilk) with amount in oz or ml
+
+### Pumping
+- `huckleberry.log_pump` - Log a breast-pump session. Provide either a `total_amount` or both `left_amount` and `right_amount`, with optional `duration` (seconds), `units` (ml/oz), and `notes`
 
 ### Diaper Changes
 - `huckleberry.log_diaper_pee`
@@ -164,6 +169,27 @@ automation:
         data:
           amount: 120.0
           bottle_type: Formula
+          units: ml
+```
+
+### Log Pumping Session
+```yaml
+automation:
+  - alias: "Log Pump Session"
+    trigger:
+      - platform: time
+        at: "10:00:00"
+    action:
+      - service: huckleberry.log_pump
+        target:
+          device_id: YOUR_DEVICE_ID  # Select your child's device
+        data:
+          # Either provide a single total_amount...
+          total_amount: 120.0
+          # ...or both left_amount and right_amount instead:
+          # left_amount: 60.0
+          # right_amount: 60.0
+          duration: 900  # seconds (optional)
           units: ml
 ```
 
