@@ -1,4 +1,5 @@
 """Test Huckleberry services."""
+from datetime import timedelta
 from unittest.mock import ANY, patch
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.helpers import device_registry as dr
@@ -195,6 +196,24 @@ async def test_services(hass: HomeAssistant, mock_huckleberry_api):
         amount=120.0,
         bottle_type="Breast Milk",
         units="ml",
+    )
+
+    # Test log_bottle with an explicit backdated start_time
+    from homeassistant.util import dt as dt_util
+
+    explicit_time = dt_util.now().replace(microsecond=0) - timedelta(hours=2)
+    await hass.services.async_call(
+        DOMAIN,
+        "log_bottle",
+        {"device_id": device.id, "amount": 5.0, "bottle_type": "formula", "units": "oz", "start_time": explicit_time.isoformat()},
+        blocking=True,
+    )
+    mock_huckleberry_api.log_bottle.assert_called_with(
+        "test_child_uid",
+        start_time=explicit_time,
+        amount=5.0,
+        bottle_type="Formula",
+        units="oz",
     )
 
     # Test log_pump with a total amount

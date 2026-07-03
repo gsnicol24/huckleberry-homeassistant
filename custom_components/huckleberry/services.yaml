@@ -418,6 +418,12 @@ log_bottle:
       selector:
         device:
           integration: huckleberry
+    start_time:
+      name: Time
+      description: When the feeding occurred. Defaults to now if omitted.
+      required: false
+      selector:
+        datetime:
     amount:
       name: Amount
       description: Amount of bottle feeding (in oz or ml)

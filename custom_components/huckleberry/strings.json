@@ -337,6 +337,10 @@
           "name": "Child device",
           "description": "Select child device"
         },
+        "start_time": {
+          "name": "Time",
+          "description": "When the feeding occurred. Defaults to now if omitted."
+        },
         "amount": {
           "name": "Amount",
           "description": "Amount of bottle feeding (in oz or ml)"

@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Final, Literal, TypedDict, cast, get_args
 
 import voluptuous as vol
@@ -232,6 +232,18 @@ def _optional_float(value: object) -> float | None:
     return float(cast(float, value))
 
 
+def _start_time_value(value: object) -> datetime:
+    """Return a timezone-aware datetime from service data, defaulting to now."""
+    if value is None:
+        return dt_util.now()
+    if isinstance(value, datetime):
+        return value if value.tzinfo is not None else dt_util.as_local(value)
+    parsed = dt_util.parse_datetime(str(value))
+    if parsed is None:
+        return dt_util.now()
+    return parsed if parsed.tzinfo is not None else dt_util.as_local(parsed)
+
+
 def _api_bottle_type(value: str | None) -> BottleType:
     """Normalize bottle type values to the API's expected literals."""
     if value is None:
@@ -261,6 +273,7 @@ def _build_service_method_schema(
         schema[vol.Optional("head")] = vol.Coerce(float)
         schema[vol.Optional("units", default="metric")] = vol.In(("metric", "imperial"))
     if include_bottle:
+        schema[vol.Optional("start_time")] = cv.datetime
         schema[vol.Required("amount")] = vol.Coerce(float)
         schema[vol.Required("bottle_type")] = vol.In(
             BOTTLE_TYPE_OPTIONS + BOTTLE_TYPE_LEGACY_OPTIONS
@@ -427,7 +440,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def handle_log_bottle(call: ServiceCall) -> None:
         await api_client.log_bottle(
             _target_child(call),
-            start_time=dt_util.now(),
+            start_time=_start_time_value(call.data.get("start_time")),
             amount=cast(float, call.data["amount"]),
             bottle_type=_api_bottle_type(_string_value(call.data.get("bottle_type"))),
             units=_bottle_units_value(call.data.get("units")),
